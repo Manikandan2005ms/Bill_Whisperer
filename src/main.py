@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from src.agent.agent import start_negotiation
 from src.pubsub.gmail_watch_handler import handle_pubsub_push
+from src.pubsub.watchdog import run_watchdog
 from src.agent.tools.firestore_tool import get_negotiation, update_negotiation_state
 from src.agent.tools.email_tool import setup_gmail_watch
 
@@ -117,6 +118,35 @@ def setup_watch(req: SetupWatchRequest):
     Call once after deploy; re-call every 7 days (Gmail watches expire).
     """
     result = setup_gmail_watch(req.pubsub_topic)
+    return result
+
+
+@app.post("/watchdog")
+def watchdog():
+    """
+    Timeout watchdog — called by Cloud Scheduler (daily).
+    Finds negotiations stuck in 'waiting'/'sent' longer than NEGOTIATION_TIMEOUT_DAYS
+    and resolves them as timed_out, notifying the user.
+    Safe to call manually for testing.
+    """
+    try:
+        result = run_watchdog()
+        return result
+    except Exception as exc:
+        log.exception("Watchdog error: %s", exc)
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/renew-gmail-watch")
+def renew_gmail_watch(req: SetupWatchRequest):
+    """
+    Renew the Gmail push notification watch (expires every 7 days).
+    Called by Cloud Scheduler — identical to /setup-gmail-watch but
+    exists as a separate endpoint so Cloud Scheduler can target it
+    without also triggering first-time Pub/Sub setup.
+    """
+    result = setup_gmail_watch(req.pubsub_topic)
+    log.info("Gmail watch renewed: %s", result)
     return result
 
 

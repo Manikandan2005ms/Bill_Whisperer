@@ -19,6 +19,11 @@ from src.agent.tools.email_tool import _gmail_service
 
 log = logging.getLogger(__name__)
 
+# Lazy import to avoid hard dependency during tests that mock Firestore
+def _get_idempotency():
+    from src.pubsub.idempotency import is_already_processed, mark_processed
+    return is_already_processed, mark_processed
+
 
 def handle_pubsub_push(push_data: dict) -> dict:
     """
@@ -46,6 +51,22 @@ def handle_pubsub_push(push_data: dict) -> dict:
             log.warning("Pub/Sub message has no data field")
             return {"status": "ignored", "reason": "no_data"}
 
+        message_id = message.get("messageId", "")
+
+        # Deduplication: Pub/Sub delivers at-least-once; skip already-processed messages.
+        # We use a lazy import so unit tests can mock this without Firestore.
+        use_dedup = bool(message_id)
+        if use_dedup:
+            try:
+                is_already_processed, mark_processed = _get_idempotency()
+                if is_already_processed(message_id):
+                    log.info("Duplicate Pub/Sub message %s — skipping", message_id)
+                    return {"status": "ignored", "reason": "duplicate"}
+            except Exception:
+                # If Firestore is unavailable, proceed without dedup (prefer liveness)
+                log.warning("Idempotency check unavailable; processing without dedup")
+                use_dedup = False
+
         decoded = base64.urlsafe_b64decode(encoded + "==").decode("utf-8")
         notification = json.loads(decoded)
 
@@ -68,6 +89,14 @@ def handle_pubsub_push(push_data: dict) -> dict:
             except KeyError:
                 # Not a thread we're tracking — ignore
                 log.debug("Thread %s not tracked by any negotiation", thread_id)
+
+        # Mark processed only after successful handling
+        if use_dedup and results is not None:
+            try:
+                _, mark_processed = _get_idempotency()
+                mark_processed(message_id)
+            except Exception:
+                log.warning("Failed to mark message %s as processed", message_id)
 
         return {"status": "processed", "results": results}
 
