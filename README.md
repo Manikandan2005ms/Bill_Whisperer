@@ -39,7 +39,7 @@ The Pub/Sub → agent-wake path is the architectural centerpiece. The agent does
 
 ## Architecture diagram
 
-![Architecture](architecture.png)
+![Architecture](architecture.svg)
 
 **Google Cloud services used:**
 - **Cloud Run** — hosts the FastAPI service and the ADK agent
@@ -203,16 +203,31 @@ bill-whisperer/
 │   │       ├── whatsapp_tool.py        # notify_user (Twilio WhatsApp)
 │   │       └── firestore_tool.py       # update_negotiation_state
 │   ├── pubsub/
-│   │   └── gmail_watch_handler.py      # Pub/Sub push → resume_negotiation
+│   │   ├── gmail_watch_handler.py      # Pub/Sub push → resume_negotiation
+│   │   ├── idempotency.py              # Firestore-backed deduplication
+│   │   └── watchdog.py                 # Timed-out negotiation cleanup
+│   ├── utils/
+│   │   └── retry.py                    # Exponential backoff for GCP calls
 │   └── mock_vendor/
 │       └── mock_vendor_agent.py        # Demo-only simulated vendor
 ├── tests/
-│   ├── test_vision_tool.py
+│   ├── conftest.py
+│   ├── test_api_integration.py         # 11 endpoint + full-flow tests
+│   ├── test_error_handling.py          # 16 tests (retries, error states)
+│   ├── test_idempotency.py             # 13 tests (Pub/Sub dedup, watchdog)
 │   ├── test_negotiation_state.py
-│   └── test_mock_vendor_flow.py
+│   └── test_vision_tool.py
 ├── scripts/
-│   ├── deploy.sh
-│   └── setup_pubsub.sh
+│   ├── deploy.sh                       # Cloud Build + Cloud Run deploy
+│   ├── setup_pubsub.sh                 # Pub/Sub topic + Gmail watch
+│   ├── setup_scheduler.sh              # Cloud Scheduler (watchdog + watch renewal)
+│   ├── get_gmail_token.py              # One-time OAuth refresh token helper
+│   ├── local_demo.py                   # End-to-end demo (all GCP mocked)
+│   └── demo_live.sh                    # Curl-based live demo (real Cloud Run)
+├── architecture.svg                    # Architecture diagram
+├── DEMO.md                             # Video recording checklist
+├── devpost.md                          # Devpost submission text (paste-ready)
+├── firestore.indexes.json              # Composite indexes
 ├── Dockerfile
 ├── requirements.txt
 └── .env.example
@@ -226,7 +241,7 @@ bill-whisperer/
 - **[TODO]** Gmail watch renewal: set up Cloud Scheduler to call `/setup-gmail-watch` every 6 days automatically.
 - **[TODO]** Timeout handling: if vendor never replies, a Cloud Scheduler job should advance the state to `timed_out` after N days.
 - **[PLACEHOLDER]** WhatsApp Business API: currently uses Twilio sandbox. Production deployment requires WhatsApp Business API approval, which can take 1–2 weeks.
-- **[PLACEHOLDER]** `architecture.png`: export the diagram from the mermaid source below and save as `architecture.png` before submitting.
+- **[TODO]** Architecture diagram: `architecture.svg` is in the repo; export to PNG if the Devpost image field requires it.
 
 ---
 

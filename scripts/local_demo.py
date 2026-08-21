@@ -24,6 +24,23 @@ import uuid
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+# ── Terminal colors ────────────────────────────────────────────────────────────
+_C = {
+    "reset": "\033[0m",
+    "bold":  "\033[1m",
+    "dim":   "\033[2m",
+    "cyan":  "\033[96m",
+    "green": "\033[92m",
+    "amber": "\033[93m",
+    "gray":  "\033[90m",
+}
+
+def _c(name, text):
+    """Wrap text in an ANSI color code."""
+    if not sys.stdout.isatty():
+        return text  # no color in pipes / log capture
+    return f"{_C.get(name, '')}{text}{_C['reset']}"
+
 # Allow running from repo root
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -101,13 +118,22 @@ def _fake_get_by_thread(tid):
 
 
 def _print_step(n, label):
-    print(f"\n{'='*60}")
-    print(f"  STEP {n}: {label}")
-    print(f"{'='*60}")
+    time.sleep(0.6)  # pacing for screen recording
+    bar = _c("cyan", "─" * 60)
+    print(f"\n{bar}")
+    print(_c("bold", f"  STEP {n}") + "  " + _c("cyan", label))
+    print(bar)
 
 
 def run_demo():
     global NEG_ID
+
+    mode = _c("amber", "LIVE (real GCP)") if USE_REAL_GCP else _c("dim", "LOCAL (all mocked)")
+    bar = _c("bold", "═" * 60)
+    print(f"\n{bar}")
+    print(_c("bold", "  🤖  Bill Whisperer — End-to-End Demo") + f"  [{mode}]")
+    print(_c("bold", f"  Model: gemini-1.5-pro · ADK agent · Cloud Run + Pub/Sub"))
+    print(bar)
 
     patches = []
     if not USE_REAL_GCP:
@@ -128,7 +154,13 @@ def run_demo():
             patch("src.agent.agent.read_vendor_reply", return_value=(
                 "Thank you for contacting us. We cannot offer a discount at this time."
             )),
-            patch("src.agent.agent.notify_user", side_effect=lambda uid, msg: print(f"\n📱 WhatsApp → user {uid}:\n{msg}\n")),
+            patch("src.agent.agent.notify_user", side_effect=lambda uid, msg: print(
+                "\n" + _c("green", "─" * 60) + "\n" +
+                _c("bold", "  📱  WhatsApp notification sent") + "\n" +
+                _c("green", "─" * 60) + "\n" +
+                _c("green", f"  {msg}") + "\n" +
+                _c("green", "─" * 60)
+            )),
             patch("src.agent.agent._analyse_vendor_reply", side_effect=[
                 ("escalate", None),      # round 1: vendor refused
                 ("accept", 18.39),       # round 2: vendor offers 20% off
@@ -183,11 +215,14 @@ def run_demo():
     print(json.dumps(result, indent=2))
 
     # ── Done ──────────────────────────────────────────────────────────────────
-    print(f"\n{'='*60}")
-    print("  DEMO COMPLETE")
-    print(f"{'='*60}")
-    outcomes = [r.get("outcome") for r in result.get("results", [])]
-    print(f"  Outcome: {outcomes}")
+    time.sleep(0.4)
+    bar = _c("green", "═" * 60)
+    print(f"\n{bar}")
+    print(_c("bold", _c("green", "  ✓  DEMO COMPLETE")))
+    outcomes = result.get("results", [{}])
+    if outcomes:
+        print(_c("green", f"  Outcome: {outcomes[-1].get('outcome', 'see above')}"))
+    print(bar)
     print()
 
     for p in patches:

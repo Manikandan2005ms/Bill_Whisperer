@@ -1,0 +1,140 @@
+<svg viewBox="0 0 780 1078" xmlns="http://www.w3.org/2000/svg" role="img"
+  aria-label="Bill Whisperer architecture diagram">
+<style>
+  .nl { font-family: system-ui, sans-serif; font-size: 12px; font-weight: 600; fill: white; text-anchor: middle; }
+  .ns { font-family: system-ui, sans-serif; font-size: 9px; fill: rgba(255,255,255,0.82); text-anchor: middle; }
+  .el { font-family: system-ui, sans-serif; font-size: 9px; fill: #546E7A; }
+  .elc { font-family: system-ui, sans-serif; font-size: 9px; fill: #546E7A; text-anchor: middle; }
+  .az-l { font-family: system-ui, sans-serif; font-size: 11px; font-weight: 600; fill: #6E4B00; text-anchor: middle; }
+  .az-s { font-family: system-ui, sans-serif; font-size: 8.5px; fill: #6E4B00; opacity: 0.85; text-anchor: middle; }
+  .esc { font-family: system-ui, sans-serif; font-size: 9px; fill: #9E9E9E; text-anchor: middle; }
+</style>
+<defs>
+  <marker id="a0" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="5" markerHeight="5" orient="auto">
+    <path d="M0,1 L8.5,4.5 L0,8 Z" fill="#607D8B"/>
+  </marker>
+  <marker id="a1" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="5" markerHeight="5" orient="auto">
+    <path d="M0,1 L8.5,4.5 L0,8 Z" fill="#E6A800"/>
+  </marker>
+  <marker id="a2" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="5" markerHeight="5" orient="auto">
+    <path d="M0,1 L8.5,4.5 L0,8 Z" fill="#9E9E9E"/>
+  </marker>
+</defs>
+
+<!-- background -->
+<rect width="780" height="1078" fill="#F0F3F8"/>
+
+<!-- ASYNC GAP -->
+<rect x="30" y="390" width="720" height="136" rx="6"
+  fill="rgba(244,180,0,0.09)" stroke="#E6A800" stroke-width="1.5" stroke-dasharray="6,3"/>
+<text x="42" y="405" font-family="system-ui,sans-serif" font-size="8.5" font-weight="600"
+  letter-spacing="1.2" fill="#E6A800">ASYNC GAP</text>
+<text x="42" y="417" font-family="system-ui,sans-serif" font-size="8" fill="#6E4B00">agent is idle &#x2014; no polling, no thread held open &#x2014; until a real event arrives</text>
+
+<!-- idle box -->
+<rect x="58" y="429" width="186" height="44" rx="5"
+  fill="rgba(244,180,0,0.09)" stroke="#E6A800" stroke-width="1.2"/>
+<text x="151" y="447" class="az-l">Agent Idle</text>
+<text x="151" y="461" class="az-s">state = WAITING &#xB7; Firestore</text>
+
+<!-- vendor -->
+<rect x="518" y="429" width="166" height="44" rx="5" fill="#455A64"/>
+<text x="601" y="447" class="nl">Vendor Inbox</text>
+<text x="601" y="461" class="ns">receives email</text>
+
+<!-- 1 User -->
+<rect x="285" y="46" width="210" height="40" rx="5" fill="#5B31B2"/>
+<text x="390" y="61" class="nl">User</text>
+<text x="390" y="76" class="ns">bill photo or renewal email</text>
+
+<!-- 2 Gemini extract -->
+<rect x="285" y="142" width="210" height="40" rx="5" fill="#1A7A3C"/>
+<text x="390" y="157" class="nl">Gemini 1.5 Pro</text>
+<text x="390" y="172" class="ns">extract_bill() &#xB7; vision + text</text>
+
+<!-- 3 ADK Agent -->
+<rect x="285" y="238" width="210" height="40" rx="5" fill="#1967D2"/>
+<text x="390" y="253" class="nl">ADK Agent</text>
+<text x="390" y="268" class="ns">strategy &#xB7; Firestore create</text>
+
+<!-- 4 Gmail Send -->
+<rect x="285" y="334" width="210" height="40" rx="5" fill="#1967D2"/>
+<text x="390" y="349" class="nl">Gmail API</text>
+<text x="390" y="364" class="ns">send_negotiation_email()</text>
+
+<!-- 5 Gmail Watch -->
+<rect x="285" y="550" width="210" height="40" rx="5" fill="#1967D2"/>
+<text x="390" y="565" class="nl">Gmail Watch</text>
+<text x="390" y="580" class="ns">push notification on new mail</text>
+
+<!-- 6 Pub/Sub -->
+<rect x="285" y="638" width="210" height="40" rx="5" fill="#1967D2"/>
+<text x="390" y="653" class="nl">Cloud Pub/Sub</text>
+<text x="390" y="668" class="ns">push subscription fires</text>
+
+<!-- 7 Cloud Run -->
+<rect x="285" y="726" width="210" height="40" rx="5" fill="#1967D2"/>
+<text x="390" y="741" class="nl">Cloud Run</text>
+<text x="390" y="756" class="ns">/pubsub/gmail-push &#xB7; agent wakes</text>
+
+<!-- 8 Gemini analyse -->
+<rect x="285" y="814" width="210" height="40" rx="5" fill="#1A7A3C"/>
+<text x="390" y="829" class="nl">Gemini 1.5 Pro</text>
+<text x="390" y="844" class="ns">analyse_vendor_reply()</text>
+
+<!-- 9 Decision -->
+<rect x="285" y="902" width="210" height="40" rx="5" fill="#1967D2"/>
+<text x="390" y="917" class="nl">ADK Agent Decision</text>
+<text x="390" y="932" class="ns">accept &#x2265;15% / escalate / give up</text>
+
+<!-- 10a WhatsApp -->
+<rect x="116" y="1008" width="166" height="40" rx="5" fill="#1A7D43"/>
+<text x="199" y="1023" class="nl">WhatsApp</text>
+<text x="199" y="1038" class="ns">notify_user() &#xB7; outcome</text>
+
+<!-- 10b Firestore -->
+<rect x="498" y="1008" width="166" height="40" rx="5" fill="#B83210"/>
+<text x="581" y="1023" class="nl">Firestore</text>
+<text x="581" y="1038" class="ns">state = RESOLVED</text>
+
+<!-- ARROWS -->
+<path d="M 390,87 L 390,141" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="396" y="113" class="el">bill photo / email text</text>
+
+<path d="M 390,183 L 390,237" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="396" y="209" class="el">vendor, amount, terms</text>
+
+<path d="M 390,279 L 390,333" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="396" y="305" class="el">request_discount email</text>
+
+<path d="M 390,375 L 390,394 L 151,394 L 151,428" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="264" y="390" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" fill="#546E7A">agent stops, goes idle</text>
+
+<path d="M 245,451 L 516,451" stroke="#E6A800" stroke-width="1.5" stroke-dasharray="5,3" fill="none" marker-end="url(#a1)"/>
+<text x="380" y="443" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9" fill="#6E4B00">days later</text>
+
+<path d="M 601,474 L 601,526 L 390,526 L 390,549" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="490" y="537" class="elc">vendor replies</text>
+
+<path d="M 390,591 L 390,637" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="396" y="613" class="el">push &#xB7; historyId</text>
+
+<path d="M 390,679 L 390,725" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="396" y="701" class="el">HTTP push to /pubsub</text>
+
+<path d="M 390,767 L 390,813" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="396" y="789" class="el">resume_negotiation()</text>
+
+<path d="M 390,855 L 390,901" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="396" y="877" class="el">action, offered_amount</text>
+
+<path d="M 390,943 L 199,1007" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="282" y="973" class="elc">accept / give up</text>
+
+<path d="M 390,943 L 581,1007" stroke="#607D8B" stroke-width="1.5" fill="none" marker-end="url(#a0)"/>
+<text x="494" y="973" class="elc">state = resolved</text>
+
+<path d="M 284,922 L 50,922 L 50,258 L 284,258" stroke="#9E9E9E" stroke-width="1.5" stroke-dasharray="5,3" fill="none" marker-end="url(#a2)"/>
+<text x="154" y="248" class="esc">escalate &#xB7; round 2</text>
+
+</svg>
