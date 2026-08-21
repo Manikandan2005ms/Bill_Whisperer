@@ -87,8 +87,15 @@ def start_negotiation(
     Entry point: extract bill, create Firestore record, send first email.
     Returns the negotiation_id so the caller can track the async process.
     """
-    # 1. Extract bill details
-    extraction = extract_bill(image_base64=image_base64, text=text)
+    # 1. Extract bill details — may raise ValueError on bad image/parse failure
+    try:
+        extraction = extract_bill(image_base64=image_base64, text=text)
+    except ValueError as exc:
+        # Surface user-friendly extraction errors immediately — no Firestore record
+        # created because we have nothing meaningful to store yet.
+        log.warning("Bill extraction failed for user %s: %s", user_id, exc)
+        raise
+
     vendor_name = extraction["vendor_name"]
     amount = extraction["amount"]
     billing_terms = extraction["billing_terms"]
@@ -120,11 +127,20 @@ def start_negotiation(
         "current_offer": None,
         "round_count": 0,
     }
-    result = send_negotiation_email(
-        vendor_email=vendor_email,
-        strategy="request_discount",
-        context=context,
-    )
+    try:
+        result = send_negotiation_email(
+            vendor_email=vendor_email,
+            strategy="request_discount",
+            context=context,
+        )
+    except Exception as exc:
+        log.exception("Failed to send initial negotiation email for %s: %s", negotiation_id, exc)
+        update_negotiation_state(
+            negotiation_id, "error",
+            summary=f"Email send failed: {exc}. Please retry.",
+        )
+        raise RuntimeError(f"Could not send negotiation email: {exc}") from exc
+
     thread_id = result["thread_id"]
 
     # 4. Advance state: PENDING → SENT → WAITING

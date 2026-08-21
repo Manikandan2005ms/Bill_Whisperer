@@ -3,6 +3,7 @@ Tool: update_negotiation_state
 Reads and writes NegotiationRecord documents in Firestore.
 """
 
+import logging
 import os
 from datetime import datetime
 from typing import Optional
@@ -15,6 +16,9 @@ from src.agent.negotiation_state import (
     HistoryEntry,
     validate_transition,
 )
+from src.utils.retry import with_retry
+
+log = logging.getLogger(__name__)
 
 _COLLECTION = "negotiations"
 
@@ -25,6 +29,7 @@ def _client() -> firestore.Client:
     return firestore.Client(project=project, database=database)
 
 
+@with_retry(max_attempts=3, base_delay=1.0)
 def create_negotiation(record: NegotiationRecord) -> None:
     """Persist a new NegotiationRecord to Firestore."""
     db = _client()
@@ -62,6 +67,7 @@ def get_negotiation(negotiation_id: str) -> NegotiationRecord:
     return record
 
 
+@with_retry(max_attempts=3, base_delay=1.0)
 def update_negotiation_state(
     negotiation_id: str,
     new_state: str,

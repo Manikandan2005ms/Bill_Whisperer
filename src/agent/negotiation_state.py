@@ -11,6 +11,7 @@ class NegotiationState(str, Enum):
     COUNTERED = "countered"   # vendor replied; agent preparing counter or accepting
     RESOLVED = "resolved"     # negotiation complete (success or failure)
     TIMED_OUT = "timed_out"   # vendor never replied within SLA
+    ERROR = "error"           # unrecoverable error (bad image, extraction failed, etc.)
 
 
 class NegotiationOutcome(str, Enum):
@@ -22,12 +23,13 @@ class NegotiationOutcome(str, Enum):
 
 
 VALID_TRANSITIONS: dict[NegotiationState, list[NegotiationState]] = {
-    NegotiationState.PENDING: [NegotiationState.SENT],
-    NegotiationState.SENT: [NegotiationState.WAITING],
-    NegotiationState.WAITING: [NegotiationState.COUNTERED, NegotiationState.TIMED_OUT],
-    NegotiationState.COUNTERED: [NegotiationState.RESOLVED, NegotiationState.WAITING],
-    NegotiationState.RESOLVED: [],
+    NegotiationState.PENDING:   [NegotiationState.SENT, NegotiationState.ERROR],
+    NegotiationState.SENT:      [NegotiationState.WAITING, NegotiationState.ERROR],
+    NegotiationState.WAITING:   [NegotiationState.COUNTERED, NegotiationState.TIMED_OUT, NegotiationState.ERROR],
+    NegotiationState.COUNTERED: [NegotiationState.RESOLVED, NegotiationState.WAITING, NegotiationState.ERROR],
+    NegotiationState.RESOLVED:  [],
     NegotiationState.TIMED_OUT: [NegotiationState.RESOLVED],
+    NegotiationState.ERROR:     [],  # terminal — user must restart
 }
 
 

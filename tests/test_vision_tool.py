@@ -48,7 +48,7 @@ class TestExtractBill(unittest.TestCase):
     def test_extract_from_image(self, MockModel, mock_init):
         MockModel.return_value.generate_content.return_value = _make_mock_response(MOCK_EXTRACTION)
 
-        dummy_image = base64.b64encode(b"fake-image-bytes").decode()
+        dummy_image = base64.b64encode(b"fake-image-bytes" * 20).decode()  # >100 bytes
         result = extract_bill(image_base64=dummy_image)
 
         self.assertEqual(result["vendor_name"], "Netflix")
